@@ -1,0 +1,12 @@
+{
+  "domain": "wol_listener",
+  "name": "WOL Listener",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/willtho89/ha-wol-listener",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/willtho89/ha-wol-listener/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

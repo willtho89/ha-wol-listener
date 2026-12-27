@@ -1,0 +1,18 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "WOL Listener",
+        "description": "Listens for Wake-on-LAN magic packets on UDP. Set the target MAC address, the UDP port (9 or 7) and how long repeated packets are suppressed.",
+        "data": {
+          "mac_address": "MAC address (target of the magic packet)",
+          "port": "UDP port (default 9)",
+          "suppress_seconds": "Suppress repeats for N seconds (0 = none)"
+        },
+        "errors": {
+          "invalid_mac": "Invalid MAC address (expected AA:BB:CC:DD:EE:FF)"
+        }
+      }
+    }
+  }
+}
