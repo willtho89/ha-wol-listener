@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components/wol_listener"
 FILES = (
     "__init__.py", "config_flow.py", "const.py", "parser.py", "manifest.json",
-    "translations/de.json", "translations/en.json", "brand/icon.png", "brand/icon@2x.png",
+    "translations/en.json", "brand/icon.png", "brand/icon@2x.png",
 )
 
 
@@ -23,7 +23,7 @@ def validate():
     hacs = json.loads((ROOT / "hacs.json").read_text())
     if hacs["name"] != manifest["name"] or not hacs["homeassistant"]:
         raise ValueError("Check HACS metadata")
-    for lang in ("de", "en"):
+    for lang in sorted(path.stem for path in (COMPONENT / "translations").glob("*.json")):
         config = json.loads((COMPONENT / f"translations/{lang}.json").read_text())["config"]
         fields = config["step"]["user"]["data"]
         if set(fields) != {"mac_address", "port", "suppress_seconds"}:

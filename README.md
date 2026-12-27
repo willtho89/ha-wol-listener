@@ -3,57 +3,44 @@
 </p>
 <h1 align="center">WOL Listener</h1>
 <p align="center">
-  Wake-on-LAN-Anfragen als Ereignisse in Home Assistant empfangen.
+  Turn Wake-on-LAN requests into Home Assistant events.
 </p>
 <p align="center">
-  <a href="#installation">Installation</a> ·
-  <a href="#empfang-prüfen">Empfang prüfen</a> ·
-  <a href="#fehlersuche">Fehlersuche</a> ·
-  <a href="docs/README.en.md">English guide</a>
+  <a href="#install">Install</a> · <a href="#configure-and-verify">Configure</a> · <a href="#notification-example">Example</a> · <a href="#troubleshooting-and-safety">Troubleshooting</a>
 </p>
 
-Wenn ein Magic Packet für deinen PC bei Home Assistant ankommt, löst WOL Listener
-`wol_packet_received` aus. So kannst du zum Beispiel eine Benachrichtigung anzeigen,
-auch wenn der PC selbst noch nicht erreichbar ist.
+WOL Listener fires `wol_packet_received` when Home Assistant receives a UDP
+magic packet for the configured network adapter. You can use the event to
+notify someone of a wake request. It does not confirm that the PC started.
 
-**Was du brauchst** · Die MAC-Adresse der Netzwerkkarte des Ziel-PCs und den UDP-Port
-des Senders. Home Assistant muss das Paket ebenfalls empfangen können.
-Ein Punktfunk-Client kann es senden. JetKVM ist nur nötig, wenn du es in einer
-eigenen Automation als Aktor einsetzen möchtest.
+## Install
 
-## Installation
+Choose one method. Before upgrading, back up the old integration outside
+`custom_components` and keep your existing configuration entry.
 
-Wähle einen der beiden Wege. Sichere bei einem Update zuerst die bisherige
-Integration außerhalb von `custom_components` und behalte den vorhandenen Eintrag.
+- **HACS** — Open **HACS → ⋮ → Custom repositories**, add
+  `https://github.com/willtho89/ha-wol-listener` as an **Integration** and download **WOL Listener**.
+- **Manual** — Download the `wol_listener-<version>.zip` installation asset from
+  [Releases](https://github.com/willtho89/ha-wol-listener/releases).
+  Verify its SHA-256 against the release notes and extract it into `/config/`.
+  Check for `/config/custom_components/wol_listener/manifest.json`.
+  GitHub's automatic source archive has a different layout.
 
-| Weg | Schritte |
-| --- | --- |
-| HACS | Unter **HACS → ⋮ → Benutzerdefinierte Repositories** die URL `https://github.com/willtho89/ha-wol-listener` als **Integration** hinzufügen. Anschließend **WOL Listener** herunterladen. |
-| Manuell | Unter [Releases](https://github.com/willtho89/ha-wol-listener/releases) das Installationspaket `wol_listener-<Version>.zip` wählen. SHA-256 mit der Angabe im Release vergleichen und das Paket direkt nach `/config/` entpacken. |
+Restart Home Assistant. For a new installation, open **Settings → Devices & services
+→ Add integration → WOL Listener**.
 
-Beim manuellen Einbau muss die Datei `/config/custom_components/wol_listener/manifest.json`
-direkt an dieser Stelle liegen. Das automatisch erzeugte GitHub-Quellarchiv hat eine andere Ordnerstruktur.
+## Configure and verify
 
-**Home Assistant neu starten.** Bei der ersten Einrichtung unter
-**Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **WOL Listener** suchen.
+1. Enter the **target PC's network adapter MAC**, such as `02:00:00:00:00:01`.
+   A Punktfunk client can send the packet. JetKVM is optional for separate automations.
+2. Match the sender's destination **UDP port** (1–65535, default 9).
+3. Set **duplicate suppression** in seconds (default 120, zero reports every match).
+   Ignored packets do not restart the timer.
+4. In **Developer Tools → Events**, listen for `wol_packet_received` during the next
+   normal wake request. No automation is required.
 
-## Konfiguration
-
-| Feld | Beispiel | Bedeutung |
-| --- | --- | --- |
-| Ziel-MAC | `02:00:00:00:00:01` | Netzwerkkarte des aufzuweckenden PCs. Doppelpunkte oder Bindestriche sind möglich. |
-| UDP-Port | `9` | Standardwert 9. Wähle denselben Port wie am Sender (1–65535). |
-| Wiederholungen unterdrücken | `120` | Sekunden ab dem letzten gemeldeten Treffer. Standardwert 120. Mit 0 wird jeder Treffer gemeldet. |
-
-Sendet ein Client alle sechs Sekunden, erscheint sofort das erste Ereignis.
-Beim Standardwert kann das nächste frühestens nach 120 Sekunden erscheinen.
-Verworfene Pakete verlängern die Wartezeit nicht.
-
-## Empfang prüfen
-
-1. Unter **Entwicklerwerkzeuge → Ereignisse** auf `wol_packet_received` lauschen.
-2. Beim nächsten regulären Aufweckversuch prüfen, ob ein Ereignis erscheint. Eine Automation ist dafür nicht nötig.
-3. Die Ereignisdaten mit der Konfiguration vergleichen. So sieht ein Beispiel mit fiktiven Adressen aus.
+The event reports `mac_address` in lowercase with the configured separators,
+the local `port` and a `source` string such as `('192.0.2.10', 54321)`.
 
 ```yaml
 event_type: wol_packet_received
@@ -63,17 +50,14 @@ data:
   source: "('192.0.2.10', 54321)"
 ```
 
-`port` ist der lokale Empfangsport. `source` enthält Absender-IP und Quellport als
-gemeinsamen Text. Die Ziel-MAC erscheint in Kleinbuchstaben mit dem bei der
-Einrichtung gewählten Trennzeichen.
+The source address and port identify the apparent sender. Treat both as untrusted.
 
-### Beispiel für eine Benachrichtigung
+## Notification example
 
-Öffne eine leere Automation im YAML-Editor und ersetze die Beispiel-MAC durch
-den genauen Wert aus dem Ereignis. Die Automation zeigt nur eine Meldung in Home Assistant an.
+Paste this into the YAML editor of a new automation. Replace the sample MAC with the exact value from your event, including its separators.
 
 ```yaml
-alias: "Aufweckversuch am PC melden"
+alias: "Notify on a PC wake request"
 trigger:
   - platform: event
     event_type: wol_packet_received
@@ -83,35 +67,26 @@ action:
   - service: persistent_notification.create
     data:
       title: "Wake-on-LAN"
-      message: "Ein Magic Packet für den PC ist eingegangen."
+      message: "A magic packet arrived for the PC."
 ```
 
-## Sicherheit und Grenzen
+## Troubleshooting and safety
 
-- Der Listener empfängt UDP auf allen lokalen IPv4-Schnittstellen (`0.0.0.0`). Beschränke den Zugriff auf vertrauenswürdige Netze. Keine Portfreigabe ins Internet einrichten.
-- Der Parser sucht im Datagramm nach sechs Bytes `0xFF` und 16 Wiederholungen der Ziel-MAC. Zusätzliche Bytes davor oder danach sind zulässig.
-- Wake-on-LAN authentifiziert den Absender nicht. Nutze das Ereignis allein nicht zur Freigabe sicherheitskritischer Aktionen. Schwärze MAC, IP und Ports vor dem Teilen von Protokollen.
-- Die Integration sendet selbst keine Magic Packets. Ein Treffer bestätigt nur den Empfang. Prüfe den Betriebszustand des PCs unabhängig, bevor eine Automation etwa einen Ein-/Ausschalter betätigt.
+- **No event** — Check the target MAC, port and suppression interval. A unicast
+  addressed only to the PC may never reach Home Assistant. Broadcasts usually
+  stay within a subnet. Check container networking where applicable.
+- **Setup failed** — Check the logs for socket errors. Each entry binds its own
+  socket on all IPv4 interfaces. Another listener may already occupy the port.
+- **Trust boundary** — Keep the port private. The listener checks for six
+  `0xFF` bytes followed by 16 copies of the target MAC anywhere in a datagram.
+  It cannot authenticate senders and never sends wake packets. Avoid sensitive
+  actions based on the event alone. Redact network details in [reports](https://github.com/willtho89/ha-wol-listener/issues/new).
 
-## Fehlersuche
+## Development
 
-| Symptom | Zuerst prüfen |
-| --- | --- |
-| Integration fehlt | Liegt das Manifest im richtigen Ordner? Wurde Home Assistant neu gestartet? |
-| Listener startet nicht | Im Home-Assistant-Protokoll nach Bindefehlern suchen. Jeder Eintrag öffnet einen eigenen UDP-Port. Auch ein zweiter Eintrag auf demselben Port kann ihn blockieren. |
-| PC wacht auf, Ereignis fehlt | Ziel-MAC und Port vergleichen. Ein Unicast nur an den PC erreicht Home Assistant meist nicht. Broadcasts bleiben meist im Subnetz. Bei Containern den Empfang im Container prüfen. |
-| Nur das erste Paket erscheint | Unterdrückungsdauer abwarten. Bei 0 Sekunden wird jedes passende Paket gemeldet. |
-| Ereignis erscheint, Automation bleibt still | `event_data.mac_address` einschließlich Trennzeichen mit dem empfangenen Wert vergleichen. |
+[Changelog](CHANGELOG.md) · [Release process](docs/RELEASING.md) · [CI](https://github.com/willtho89/ha-wol-listener/actions/workflows/ci.yml)
 
-Noch offen? Im [Fehlerbericht](https://github.com/willtho89/ha-wol-listener/issues/new)
-helfen die Versionen von Home Assistant und WOL Listener, Installationsweg,
-Netzaufbau und ein anonymisierter Protokollauszug.
-
-## Entwicklung und Releases
-
-[Änderungsprotokoll](CHANGELOG.md) · [Release-Ablauf](docs/RELEASING.md) · [CI](https://github.com/willtho89/ha-wol-listener/actions/workflows/ci.yml)
-
-In einer frischen virtuellen Umgebung mit Python 3.11 ausführen.
+Run in a fresh Python 3.11 virtual environment.
 
 ```bash
 python -m pip install pytest pytest-cov homeassistant==2024.1.0
@@ -119,8 +94,6 @@ python -m pytest tests -v --cov=custom_components/wol_listener --cov-branch
 python scripts/package.py
 ```
 
-Die reinen Parser-Tests laufen separat mit `python -m pytest tests/test_parser.py`
-und benötigen nur pytest. Die vollständige Testsuite prüft zusätzlich die Einrichtung
-und lokalen UDP-Empfang. Die CI testet mit Python 3.11, 3.12 und 3.14, führt
-Hassfest aus und erstellt ein Vorschaupaket mit SHA-256. Die Version im Manifest
-bleibt bis zur Release-Vorbereitung unverändert.
+For parser tests alone, install pytest and run `python -m pytest tests/test_parser.py`.
+The full suite also exercises configuration and loopback UDP. CI checks Python
+3.11, 3.12 and 3.14, runs Hassfest and stages a preview ZIP with a SHA-256 checksum.

@@ -1,4 +1,4 @@
-"""WOL Listener: lauscht auf Wake-on-LAN-Magic-Packets per UDP."""
+"""Listen for Wake-on-LAN magic packets over UDP."""
 from __future__ import annotations
 
 import asyncio
@@ -22,7 +22,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class _WolProtocol(asyncio.DatagramProtocol):
-    """UDP-Protokoll: prüft empfangene Datagramme auf Magic Packets."""
+    """Check incoming datagrams for matching magic packets."""
 
     def __init__(
         self,
@@ -43,18 +43,18 @@ class _WolProtocol(asyncio.DatagramProtocol):
             return
         if not self._suppressor.allow(self._mac_hex):
             return
-        _LOGGER.debug("WOL-Magic-Packet für %s von %s", self._mac_hex, addr)
+        _LOGGER.debug("Magic packet for %s from %s", self._mac_hex, addr)
         self._hass.bus.async_fire(
             EVENT_WOL_RECEIVED,
             {"mac_address": self._mac_hex, "port": self._port, "source": str(addr)},
         )
 
     def error_received(self, exc: Exception) -> None:
-        _LOGGER.warning("WOL-Listener UDP-Fehler: %s", exc)
+        _LOGGER.warning("WOL Listener UDP error: %s", exc)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Richtet den UDP-Listener eines Config Entries ein."""
+    """Start the UDP listener for a config entry."""
     mac_hex = entry.data[CONF_MAC]
     port = entry.data.get(CONF_PORT, DEFAULT_PORT)
     suppress = entry.data.get(CONF_SUPPRESS_SECONDS, DEFAULT_SUPPRESS_SECONDS)
@@ -70,12 +70,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         allow_broadcast=True,
     )
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = transport
-    _LOGGER.info("WOL Listener lauscht auf Port %s für %s", port, mac_hex)
+    _LOGGER.info("Listening on UDP port %s for %s", port, mac_hex)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Schliesst den UDP-Listener sauber."""
+    """Close the UDP listener."""
     transport = hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
     if transport is not None:
         transport.close()

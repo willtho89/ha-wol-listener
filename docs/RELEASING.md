@@ -1,46 +1,39 @@
-# Von der Änderung zum Release
+# Release guide
 
-## Entwurf für die nächste Version
+## Draft for the next release
 
-**WOL Listener – einfachere Einrichtung und sichtbarer Paketempfang**
+### WOL Listener — from setup to your first notification
 
-Die neue Anleitung führt vom Installationspaket zur ersten Benachrichtigung.
-Ab Home Assistant 2026.3 erscheint das neue Symbol. Die Einrichtung lädt auch
-mit dem Ergebnistyp der angegebenen Mindestversion. Bei einer fehlerhaften
-MAC-Adresse stehen lokalisierte Hinweise zur Verfügung.
+The new guide shows how to verify a wake request and turn it into a notification.
+Home Assistant 2026.3 and later can display the bundled icon. Setup now imports
+correctly on 2024.1 and displays validation errors using the expected keys.
+Setup text and logs are now English only. Existing entries and event fields
+stay the same.
 
-**Update** · Bestehende Einträge bleiben erhalten. Aktualisiere über HACS oder
-sichere den bisherigen Ordner, prüfe die SHA-256 des Installationspakets und
-entpacke es nach `/config/`. Starte Home Assistant neu. Prüfe unter
-**Entwicklerwerkzeuge → Ereignisse** beim nächsten Aufweckversuch
-`wol_packet_received`. Das Ereignis bestätigt keinen erfolgreichen Start des PCs.
+**Upgrade** · Update through HACS or back up the old integration directory,
+check the installation ZIP against SHA256SUMS and extract it into `/config/`.
+For a clean manual update, move the previous folder outside `custom_components`
+first so removed translations do not linger. Restart Home Assistant.
 
-**English** · This update adds a setup guide, local icons on Home Assistant
-2026.3 and newer, and fixes the configuration import on the minimum supported
-version. Keep existing entries. Upgrade via HACS or back up the old directory,
-verify the installation ZIP against SHA256SUMS, extract into `/config/` and
-restart. Listen for `wol_packet_received` on the next wake request.
+**Verify** · Listen for `wol_packet_received` in Developer Tools during a normal
+wake request. This confirms reception only. Keep the UDP port private.
 
-**Rückweg** · Bei Problemen die gesicherte Version wiederherstellen und neu
-starten. Bei einem Importfehler unter 2024.1 ist die alte Version selbst betroffen.
+**Rollback** · Restore the backup and restart Home Assistant. The previous
+release has a known setup import issue on Home Assistant 2024.1.
 
-## Checkliste für jede Veröffentlichung
+## Maintainer checklist
 
-1. Änderungen seit dem letzten Tag prüfen. Nutzen, Kompatibilität, bekannte Grenzen,
-   Update, Prüfung und Rückweg auf Deutsch und Englisch konkret beschreiben.
-   Manifestversion erhöhen, Changelog datieren, diese Vorlage aktualisieren und
-   alle Änderungen im PR prüfen lassen.
-2. Nach dem Merge den exakten Commit auf `main` und alle CI-Jobs prüfen.
-   Manuell in einer Testinstallation Einrichtung, Empfang, Wiederholungen und
-   Entladen prüfen. Bei Abweichungen stoppen.
-3. Das Vorschauartefakt dieses Laufs entpacken. Im Artefaktordner
-   `sha256sum -c SHA256SUMS` ausführen. Gegen einen frischen Build mit
-   `python3 scripts/package.py` aus demselben Commit vergleichen. Das innere
-   Installations-ZIP enthält direkt `custom_components/wol_listener/`.
-4. Tags, Releases und laufende Veröffentlichungen auf Duplikate prüfen.
-   Nur bei freigegebenem Stand einen neuen Tag `v<Manifestversion>` am geprüften
-   Commit und einen Release-Entwurf mit Installations-ZIP und `SHA256SUMS` anlegen.
-   Version, Commit-Link, Prüfsumme und Link zum Vergleich mit dem Vorgänger ergänzen.
-   Keine bestehenden Artefakte ersetzen.
-5. Nach Freigabe veröffentlichen, Tag-Ziel und Download erneut prüfen und die
-   SHA-256 des heruntergeladenen ZIP vergleichen. Die CI veröffentlicht selbst nichts.
+1. Review the changes since the last tag. Bump the manifest version, date the
+   changelog and update the draft with user impact, compatibility, known issues,
+   upgrade, verification and rollback steps. Submit the changes for review.
+2. After merge, verify all CI jobs on the exact main commit. In a test instance,
+   check installation, setup, packet reception, suppression and unload.
+3. Extract that run’s preview artifact. Run `sha256sum -c SHA256SUMS` inside it.
+   Compare the digest with a clean `python3 scripts/package.py` build from the
+   same commit. Check that the inner ZIP starts at `custom_components/wol_listener/`.
+4. Check for existing tags, releases and active publishing jobs. Stop on any
+   mismatch or duplicate. Once approved, tag the verified commit with
+   `v<manifest version>`. Attach the installation ZIP and SHA256SUMS to a draft
+   release. Include the version, commit link, digest and comparison link.
+5. Publish only after approval. Verify the tag target and checksum of the
+   downloaded asset. Never replace published assets. CI only stages previews.

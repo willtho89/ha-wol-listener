@@ -1,4 +1,4 @@
-"""UI-Konfiguration des WOL Listeners."""
+"""Set up WOL Listener through the Home Assistant UI."""
 from __future__ import annotations
 
 import voluptuous as vol
@@ -18,7 +18,7 @@ from .parser import mac_bytes
 
 
 class WolListenerConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Konfigurationsfluss: MAC-Adresse, UDP-Port und Unterdrückungsdauer."""
+    """Configure the target MAC, UDP port and suppression interval."""
 
     VERSION = 1
 

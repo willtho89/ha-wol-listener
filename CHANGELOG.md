@@ -1,14 +1,14 @@
-# Änderungsprotokoll
+# Changelog
 
-## Unveröffentlicht
+## Unreleased
 
-- WOL Listener hat ein eigenes Symbol für Home Assistant ab 2026.3. Beide Anleitungen erklären den Weg vom Download bis zum ersten Ereignis.
-- Die Einrichtung importiert einen auch unter Home Assistant 2024.1 verfügbaren Ergebnistyp. Fehlermeldungen für ungültige MAC-Adressen und doppelte Einträge liegen an den vorgesehenen Übersetzungsschlüsseln.
-- Die CI prüft drei Home-Assistant-Versionen, UDP-Empfang über Loopback, Konfiguration, Fehlerfälle und Paketinhalt. Sie stellt ein Installationsarchiv mit Prüfsumme zur Prüfung bereit.
-- Ereignisname, Datenfelder, Standardwerte und gespeicherte Einträge bleiben unverändert.
+- Added local icons for Home Assistant 2026.3 and later, a setup guide, a sample event and a notification automation.
+- Fixed the configuration flow import on Home Assistant 2024.1 and corrected the error and duplicate-entry translation keys.
+- Standardized documentation, setup labels and logs on English. The German UI translation is no longer bundled.
+- Added configuration, error handling and loopback UDP tests, coverage checks, Hassfest and a reproducible installation ZIP with SHA-256.
+- Existing entries, event fields, defaults and network behavior remain unchanged.
 
-## [0.1.0](https://github.com/willtho89/ha-wol-listener/releases/tag/v0.1.0) · 27.12.2026
+## [0.1.0](https://github.com/willtho89/ha-wol-listener/releases/tag/v0.1.0) · 2026-12-27
 
-Erste Veröffentlichung mit lokalem UDP-Empfang, Filter für die Ziel-MAC,
-konfigurierbarer Wiederholungsunterdrückung und dem Ereignis `wol_packet_received`.
-Einrichtung über die Oberfläche auf Deutsch oder Englisch.
+First release with local UDP reception, target MAC filtering, configurable
+duplicate suppression and the `wol_packet_received` event.
