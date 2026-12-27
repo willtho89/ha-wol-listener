@@ -49,7 +49,7 @@ class _WolProtocol(asyncio.DatagramProtocol):
             {"mac_address": self._mac_hex, "port": self._port, "source": str(addr)},
         )
 
-    def error_received(self, exc: Exception) -> None:  # pragma: no cover
+    def error_received(self, exc: Exception) -> None:
         _LOGGER.warning("WOL-Listener UDP-Fehler: %s", exc)
 
 

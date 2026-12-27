@@ -3,16 +3,19 @@
     "step": {
       "user": {
         "title": "WOL Listener",
-        "description": "Lauscht auf Wake-on-LAN-Magic-Packets per UDP. Ziel-MAC-Adresse, UDP-Port (9 oder 7) und Unterdrückung wiederholter Packets einstellen.",
+        "description": "Gib die MAC-Adresse des Zielgeräts und den UDP-Port des Senders ein. Mit 0 Sekunden wird jedes passende Paket gemeldet.",
         "data": {
           "mac_address": "MAC-Adresse (Ziel des Magic Packets)",
           "port": "UDP-Port (Standard 9)",
           "suppress_seconds": "Wiederholungen N Sekunden unterdrücken (0 = keine)"
-        },
-        "errors": {
-          "invalid_mac": "Ungültige MAC-Adresse (erwartet AA:BB:CC:DD:EE:FF)"
         }
       }
+    },
+    "error": {
+      "invalid_mac": "Ungültige MAC-Adresse (erwartet AA:BB:CC:DD:EE:FF)"
+    },
+    "abort": {
+      "already_configured": "Diese Kombination aus MAC-Adresse und Port ist bereits eingerichtet."
     }
   }
 }
