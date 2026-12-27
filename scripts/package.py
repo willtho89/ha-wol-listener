@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components/wol_listener"
 FILES = (
     "__init__.py", "config_flow.py", "const.py", "parser.py", "manifest.json",
-    "translations/en.json", "brand/icon.png", "brand/icon@2x.png",
+    "translations/en.json", "translations/de.json", "brand/icon.png", "brand/icon@2x.png",
 )
 
 
@@ -37,9 +37,8 @@ def validate():
     return version
 
 
-def build():
+def build(out=ROOT / "dist"):
     version = validate()
-    out = ROOT / "dist"
     out.mkdir(exist_ok=True)
     package = out / f"wol_listener-{version}.zip"
     with ZipFile(package, "w") as archive:

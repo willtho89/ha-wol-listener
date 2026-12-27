@@ -15,6 +15,14 @@ notify someone of a wake request. It does not confirm that the PC started.
 
 ## Install
 
+**Requires Home Assistant 2026.9.0 or later.** Setup is available in English and German.
+This branch uses [Probatio](https://contributors.home-assistant.io/blog/2026/09/30/probatio-validation-engine/),
+the validation engine bundled since Home Assistant 2026.9.
+
+For older installations, [v0.1.0](https://github.com/willtho89/ha-wol-listener/releases/tag/v0.1.0)
+is the previous release. It has a known setup import issue on Home Assistant 2024.1.
+Upgrade Home Assistant first if you encounter it.
+
 Choose one method. Before upgrading, back up the old integration outside
 `custom_components` and keep your existing configuration entry.
 
@@ -86,21 +94,16 @@ action:
 
 [Changelog](CHANGELOG.md) · [Release process](docs/RELEASING.md) · [CI](https://github.com/willtho89/ha-wol-listener/actions/workflows/ci.yml)
 
-Run in a fresh Python 3.11 virtual environment.
+Run in a fresh Python 3.14 virtual environment.
 
 ```bash
-python -m pip install pytest pytest-cov homeassistant==2024.1.0
-python -m pytest tests -v --cov=custom_components/wol_listener --cov-branch
+python -m pip install pytest pytest-cov homeassistant==2026.12.3
+python -m pytest tests -v -W error --cov=custom_components/wol_listener --cov-branch
 python scripts/package.py
 ```
 
 For parser tests alone, install pytest and run `python -m pytest tests/test_parser.py`.
-The full suite also exercises configuration and loopback UDP. CI checks Python
-3.11, 3.12 and 3.14, runs Hassfest and stages a preview ZIP with a SHA-256 checksum.
-
-### CI warnings
-
-Warnings raised by WOL Listener and its tests fail the suite. On Home Assistant
-2026.12.3, CI also treats dependency warnings as errors. The 2024 compatibility
-jobs retain upstream deprecation warnings from Home Assistant's HTTP application
-and the ACME client stack. Keep these visible when reviewing successful runs.
+The full suite also checks configuration, loopback UDP and translation parity
+in the packaged ZIP. CI tests Home Assistant 2026.9.0, 2026.11.0 and 2026.12.3
+on Python 3.14. All three jobs treat warnings as errors. Hassfest validates
+the integration before CI stages the preview ZIP and SHA-256 checksum.

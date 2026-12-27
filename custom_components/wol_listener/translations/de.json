@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "WOL Listener",
+        "description": "Gib die MAC-Adresse des Zielgeräts und den UDP-Zielport ein. Mit 0 Sekunden wird jedes passende Paket gemeldet.",
+        "data": {
+          "mac_address": "MAC-Adresse (Ziel des Magic Packets)",
+          "port": "UDP-Port (Standard 9)",
+          "suppress_seconds": "Wiederholungen N Sekunden unterdrücken (0 = keine)"
+        }
+      }
+    },
+    "error": {
+      "invalid_mac": "Ungültige MAC-Adresse (erwartet AA:BB:CC:DD:EE:FF)"
+    },
+    "abort": {
+      "already_configured": "Diese Kombination aus MAC-Adresse und Port ist bereits eingerichtet."
+    }
+  }
+}

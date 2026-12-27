@@ -13,12 +13,12 @@ from .const import (
     CONF_SUPPRESS_SECONDS,
     DEFAULT_PORT,
     DEFAULT_SUPPRESS_SECONDS,
-    DOMAIN,
     EVENT_WOL_RECEIVED,
 )
 from .parser import Suppressor, contains_target, mac_bytes
 
 _LOGGER = logging.getLogger(__name__)
+type WolConfigEntry = ConfigEntry[asyncio.DatagramTransport | None]
 
 
 class _WolProtocol(asyncio.DatagramProtocol):
@@ -53,7 +53,7 @@ class _WolProtocol(asyncio.DatagramProtocol):
         _LOGGER.warning("WOL Listener UDP error: %s", exc)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: WolConfigEntry) -> bool:
     """Start the UDP listener for a config entry."""
     mac_hex = entry.data[CONF_MAC]
     port = entry.data.get(CONF_PORT, DEFAULT_PORT)
@@ -69,14 +69,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         local_addr=("0.0.0.0", port),
         allow_broadcast=True,
     )
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = transport
+    entry.runtime_data = transport
     _LOGGER.info("Listening on UDP port %s for %s", port, mac_hex)
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: WolConfigEntry) -> bool:
     """Close the UDP listener."""
-    transport = hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    transport = entry.runtime_data
     if transport is not None:
         transport.close()
+        entry.runtime_data = None
     return True

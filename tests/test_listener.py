@@ -4,6 +4,7 @@ import socket
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
+import probatio
 import pytest
 
 from custom_components.wol_listener import (
@@ -13,7 +14,6 @@ from custom_components.wol_listener import (
 )
 from custom_components.wol_listener.config_flow import WolListenerConfigFlow
 from custom_components.wol_listener.parser import Suppressor, mac_bytes
-import voluptuous as vol  # Import after Home Assistant installs its schema backend.
 
 MAC = "02:00:00:00:00:01"
 TARGET = mac_bytes(MAC)
@@ -49,7 +49,7 @@ def test_loopback_and_unload():
 
         with patch.object(loop, "create_datagram_endpoint", local_only):
             assert await async_setup_entry(hass, entry)
-        transport = hass.data["wol_listener"]["test"]
+        transport = entry.runtime_data
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
                 sender.sendto(PACKET, transport.get_extra_info("sockname"))
@@ -59,7 +59,8 @@ def test_loopback_and_unload():
         finally:
             assert await async_unload_entry(hass, entry)
         assert transport.is_closing()
-        assert not hass.data["wol_listener"]
+        assert entry.runtime_data is None
+        assert not hass.data
         assert await async_unload_entry(hass, entry)
 
     asyncio.run(exercise())
@@ -77,6 +78,7 @@ def test_bind_failure_leaves_no_entry():
                 await async_setup_entry(hass, entry)
             assert bind.call_args.kwargs["local_addr"] == ("0.0.0.0", 9)
             assert not hass.data
+            assert not hasattr(entry, "runtime_data")
 
     asyncio.run(exercise())
 
@@ -93,9 +95,9 @@ def test_config_flow():
         defaults = schema({"mac_address": MAC})
         assert defaults == {"mac_address": MAC, "port": 9, "suppress_seconds": 120}
         for port in (0, 65536):
-            with pytest.raises(vol.Invalid):
+            with pytest.raises(probatio.Invalid):
                 schema(dict(defaults, port=port))
-        with pytest.raises(vol.Invalid):
+        with pytest.raises(probatio.Invalid):
             schema(dict(defaults, suppress_seconds=-1))
         invalid = await flow.async_step_user(dict(defaults, mac_address="invalid"))
         assert invalid["errors"] == {"base": "invalid_mac"}

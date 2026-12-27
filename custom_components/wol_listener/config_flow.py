@@ -1,10 +1,9 @@
 """Set up WOL Listener through the Home Assistant UI."""
 from __future__ import annotations
 
-import voluptuous as vol
+import probatio
 
-from homeassistant.config_entries import ConfigFlow
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 
 from .const import (
     CONF_MAC,
@@ -24,7 +23,7 @@ class WolListenerConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(
         self, user_input: dict | None = None
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             mac_hex = user_input[CONF_MAC].strip().lower()
@@ -52,15 +51,15 @@ class WolListenerConfigFlow(ConfigFlow, domain=DOMAIN):
                     },
                 )
 
-        schema = vol.Schema(
+        schema = probatio.Schema(
             {
-                vol.Required(CONF_MAC): str,
-                vol.Required(CONF_PORT, default=DEFAULT_PORT): vol.All(
-                    vol.Coerce(int), vol.Range(min=1, max=65535)
+                probatio.Required(CONF_MAC): str,
+                probatio.Required(CONF_PORT, default=DEFAULT_PORT): probatio.All(
+                    probatio.Coerce(int), probatio.Range(min=1, max=65535)
                 ),
-                vol.Required(
+                probatio.Required(
                     CONF_SUPPRESS_SECONDS, default=DEFAULT_SUPPRESS_SECONDS
-                ): vol.All(vol.Coerce(int), vol.Range(min=0)),
+                ): probatio.All(probatio.Coerce(int), probatio.Range(min=0)),
             }
         )
         return self.async_show_form(
