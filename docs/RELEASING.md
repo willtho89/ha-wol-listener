@@ -1,6 +1,6 @@
 # Release guide
 
-## Draft for the next release
+## Release notes for v0.2.0
 
 ### WOL Listener — from setup to your first notification
 
@@ -25,7 +25,7 @@ has a known setup import issue on Home Assistant 2024.1.
 
 1. Check stable Home Assistant releases and deprecations. Align the HACS minimum,
    CI matrix and documentation. Verify both UI languages. Review changes since the last tag. Bump the manifest version, date the
-   changelog and update the draft with user impact, compatibility, known issues,
+   changelog and update the release notes with user impact, compatibility, known issues,
    upgrade, verification and rollback steps. Submit the changes for review.
 2. After merge, verify all CI jobs on the exact main commit. In a test instance,
    check installation, setup, packet reception, suppression and unload.

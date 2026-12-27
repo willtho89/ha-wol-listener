@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## [0.2.0](https://github.com/willtho89/ha-wol-listener/releases/tag/v0.2.0) · 2026-12-27
 
 - Added local Home Assistant icons, a setup guide, a sample event and a notification automation.
 - **Minimum Home Assistant version raised to 2026.9.0.** The configuration flow uses Probatio directly and each entry stores its own UDP transport in runtime data.
