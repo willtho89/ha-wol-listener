@@ -48,8 +48,8 @@ def contains_target(data: bytes, target: bytes) -> bool:
 class Suppressor:
     """Unterdrückt wiederkehrende Schlüssel innerhalb eines Zeitfensters.
 
-    Wenig hilfreich bei Punktquellen (z. B. JetKVM sendet alle 6 s bis ~90 s);
-    Standard: 120 s。
+    Wichtig bei Punktquellen (z. B. JetKVM sendet alle 6 s bis ~90 s);
+    Standard: 120 s.
     """
 
     def __init__(

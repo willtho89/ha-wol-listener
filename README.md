@@ -1,6 +1,6 @@
 # ha-wol-listener
 
-Eine schlanke [Home Assistant](https://www.home-assistant.io/)-Custom-Integration (`wol_listener`), die per **UDP auf Wake-on-LAN-Magic-Packets** lauscht — z. B. vom JetKVM oder anderen Punktquellen — und daraus Automationen triggert.
+Eine schlanke [Home-Assistant](https://www.home-assistant.io/)-Custom-Integration (`wol_listener`), die per **UDP auf Wake-on-LAN-Magic-Packets** lauscht — z. B. vom JetKVM oder anderen Punktquellen — und daraus Automationen triggert.
 
 Kein Zusatzdienst, kein Polling: ein asynchroner UDP-Listener, vollständige Magic-Packet-Prüfung (6 × `0xFF` + 16 × MAC-Adresse) und ein HA-Ereignis pro Packet.
 
@@ -8,9 +8,9 @@ Kein Zusatzdienst, kein Polling: ein asynchroner UDP-Listener, vollständige Mag
 
 - **UI-Konfiguration** (Config Flow): Ziel-MAC-Adresse, UDP-Port, Unterdrückungsdauer
 - **Konfigurierbarer Port** — Standard **9**, Alternative **7** (z. B. für Punktquellen wie JetKVM)
-- **Vollständige Prüfung** des binären Magic Packets statt naive „enthält MAC“-Suche
+- **Vollständige Prüfung** des binären Magic Packets statt naiver „enthält MAC“-Suche
 - **Wiederholungs-Unterdrückung**: standardmäßig 120 s pro MAC (Punktquellen senden z. B. alle 6 s bis ~90 s); `0` = jedes Packet feuern
-- **SAuberes Entladen**: Listener wird beim Entfernen der Integration geschlossen
+- **Sauberes Entladen**: Listener wird beim Entfernen der Integration geschlossen
 - **Ereignis** `wol_packet_received` mit `mac_address`, `port` und `source`
 
 ## Installation
@@ -52,27 +52,35 @@ automation:
 
 ## Passive Prüfung (Beispiel)
 
-Ein zweites Gerät (z. B. Rechenzentrum/Laptop) schickt zum Testen ein Magic Packet:
+Zum Testen ein Magic Packet von einem anderen Gerät schicken. Am einfachsten mit `wakeonlan`:
 
 ```bash
-# 5 Packets an Port 7 im Sekundentakt
-for i in 1 2 3 4 5; do
-  printf 'ffffffffffff' | sed 's/../\\x&/g' \
-    | xargs -I{} printf '{}' | xxd -r -p > /dev/null  # (Header)
-  nc -u -w1 <target-ip> 7 <<< "$(echo -n 'aa:bb:cc:dd:ee:ff' | tr -d ':')"
-  sleep 1
-done
+wakeonlan -p 7 aa:bb:cc:dd:ee:ff
 ```
 
-Einfacher: `wakeonlan -p 7 aa:bb:cc:dd:ee:ff` bzw. in HA selbst über einen *Send WOL*-Helper.
+Oder mit Python (nur Standardbibliothek), drei Packets im Sekundentakt:
 
-## JetKVM: separationales Beispiel (Platzhalter)
+```python
+import socket, time
+
+mac = bytes.fromhex("aabbccddeeff")
+dgram = b"\xff" * 6 + mac * 16
+sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+for _ in range(3):
+    sock.sendto(dgram, ("192.168.1.50", 7))  # Ziel-IP des HA-Hosts
+    time.sleep(1)
+```
+
+Danach in HA: *EntwicklerTools → Ereignisse → `wol_packet_received`* beobachten.
+
+## JetKVM: separates Beispiel (Platzhalter)
 
 Der JetKVM sendet beim Ausschalten/Standby periodisch Magic Packets (alle ~6 s bis ~90 s). Damit der Automation-Trigger nicht pro Packet feuert, sind 120 s Unterdrückung sinnvoll — der Standard.
 
 ```yaml
 automation:
-  - alias: JetKVM — PC真的 aus (nur wenn PC online und ATX-Netzteiler stabil aus)
+  - alias: JetKVM — PC wirklich aus (nur wenn PC online und ATX-Netzteiler stabil aus)
     trigger:
       - platform: event
         event_type: wol_packet_received
@@ -86,7 +94,7 @@ automation:
       - service: script.pc_abschalten          # Platzhalter
 ```
 
-> Hinweis: Ob der JetKVM zuverlässig online ist und der ATX-Netzteiler stabil „aus“ meldet, ist geräteabhängig — vorab mit dem ereignis-Log prüfen (`Developer Tools → Events → wol_packet_received`).
+> Hinweis: Ob der JetKVM zuverlässig online ist und der ATX-Netzteiler stabil „aus“ meldet, ist geräteabhängig — vorab mit dem Ereignis-Log prüfen (*EntwicklerTools → Events → wol_packet_received*).
 
 ## Tests & CI
 

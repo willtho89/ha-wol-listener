@@ -15,11 +15,10 @@ from .const import (
     DEFAULT_SUPPRESS_SECONDS,
     DOMAIN,
     EVENT_WOL_RECEIVED,
-    MAX_MESSAGE_SIZE,
 )
 from .parser import Suppressor, contains_target, mac_bytes
 
-_LOGGER = logging.getLogger(__name__) 
+_LOGGER = logging.getLogger(__name__)
 
 
 class _WolProtocol(asyncio.DatagramProtocol):
@@ -40,8 +39,6 @@ class _WolProtocol(asyncio.DatagramProtocol):
         self._port = port
 
     def datagram_received(self, data: bytes, addr: object) -> None:
-        if len(data) > MAX_MESSAGE_SIZE and not contains_target(data, self._mac):
-            return
         if not contains_target(data, self._mac):
             return
         if not self._suppressor.allow(self._mac_hex):
