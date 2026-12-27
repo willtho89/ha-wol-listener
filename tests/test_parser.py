@@ -1,4 +1,4 @@
-"""Tests für die reinen Parser- und Unterdrückungs-Helfer."""
+"""Test packet parsing and duplicate suppression."""
 from __future__ import annotations
 
 import importlib.util
@@ -34,7 +34,7 @@ def test_mac_bytes_invalid():
             mac_bytes(bad)
         except ValueError:
             continue
-        raise AssertionError(f"{bad!r} sollte fehlschlagen")
+        raise AssertionError(f"{bad!r} should fail")
 
 
 def test_contains_target_exact():
@@ -74,7 +74,7 @@ def test_suppressor_blocks_repeats_within_window():
     s = Suppressor(120, clock)
     assert s.allow("a")
     clock.now = 6
-    assert not s.allow("a")  # Punktquelle sendet alle 6 s
+    assert not s.allow("a")  # Sender retries every six seconds
     clock.now = 119.9
     assert not s.allow("a")
 
@@ -100,3 +100,29 @@ def test_suppressor_zero_always_allows():
     assert s.allow("a")
     clock.now = 1
     assert s.allow("a")
+
+
+def test_mac_octet_out_of_range():
+    import pytest
+
+    for octet in ("100", "fff"):
+        with pytest.raises(ValueError):
+            mac_bytes(f"aa:bb:cc:dd:ee:{octet}")
+
+
+def test_corrupt_sync_and_final_byte():
+    packet = _packet()
+    for index in (0, 5, 6, 101):
+        damaged = bytearray(packet)
+        damaged[index] ^= 1
+        assert not contains_target(bytes(damaged), TARGET)
+
+
+def test_rejected_repeat_does_not_extend_window():
+    clock = _Clock()
+    suppress = Suppressor(120, clock)
+    assert suppress.allow(MAC)
+    clock.now = 119.99
+    assert not suppress.allow(MAC)
+    clock.now = 120
+    assert suppress.allow(MAC)

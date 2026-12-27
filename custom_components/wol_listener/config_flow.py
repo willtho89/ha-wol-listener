@@ -1,7 +1,7 @@
-"""UI-Konfiguration des WOL Listeners."""
+"""Set up WOL Listener through the Home Assistant UI."""
 from __future__ import annotations
 
-import voluptuous as vol
+import probatio
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 
@@ -17,7 +17,7 @@ from .parser import mac_bytes
 
 
 class WolListenerConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Konfigurationsfluss: MAC-Adresse, UDP-Port und Unterdrückungsdauer."""
+    """Configure the target MAC, UDP port and suppression interval."""
 
     VERSION = 1
 
@@ -51,15 +51,15 @@ class WolListenerConfigFlow(ConfigFlow, domain=DOMAIN):
                     },
                 )
 
-        schema = vol.Schema(
+        schema = probatio.Schema(
             {
-                vol.Required(CONF_MAC): str,
-                vol.Required(CONF_PORT, default=DEFAULT_PORT): vol.All(
-                    vol.Coerce(int), vol.Range(min=1, max=65535)
+                probatio.Required(CONF_MAC): str,
+                probatio.Required(CONF_PORT, default=DEFAULT_PORT): probatio.All(
+                    probatio.Coerce(int), probatio.Range(min=1, max=65535)
                 ),
-                vol.Required(
+                probatio.Required(
                     CONF_SUPPRESS_SECONDS, default=DEFAULT_SUPPRESS_SECONDS
-                ): vol.All(vol.Coerce(int), vol.Range(min=0)),
+                ): probatio.All(probatio.Coerce(int), probatio.Range(min=0)),
             }
         )
         return self.async_show_form(

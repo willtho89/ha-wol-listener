@@ -1,4 +1,4 @@
-"""Konstanten der WOL-Listener-Integration."""
+"""Constants for WOL Listener."""
 from __future__ import annotations
 
 DOMAIN = "wol_listener"
@@ -12,6 +12,5 @@ DEFAULT_SUPPRESS_SECONDS = 120
 
 EVENT_WOL_RECEIVED = "wol_packet_received"
 
-# Magic Packet: 6x 0xFF + 16x MAC-Adresse = 102 Bytes;
-# 108 Bytes sind gängig (mit Padding), kleiner Puffer für Varianz.
+# A magic packet is 102 bytes before optional padding.
 MAX_MESSAGE_SIZE = 110

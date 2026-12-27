@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="title">
+  <title id="title">WOL Listener</title>
+  <rect x="3" y="3" width="122" height="122" rx="34" fill="#092540" stroke="#38d6c3" stroke-width="4"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M37 52a35 35 0 1 0 54 0" stroke="#f6fbff" stroke-width="10"/>
+    <path d="M64 54v19M50 41q14-12 28 0M39 29q25-21 50 0" stroke="#38d6c3" stroke-width="8"/>
+  </g>
+</svg>
