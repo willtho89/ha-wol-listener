@@ -1,105 +1,50 @@
-# ha-wol-listener
+# WOL Listener
 
-Eine schlanke [Home-Assistant](https://www.home-assistant.io/)-Custom-Integration (`wol_listener`), die per **UDP auf Wake-on-LAN-Magic-Packets** lauscht — z. B. vom JetKVM oder anderen Punktquellen — und daraus Automationen triggert.
+Diese Home-Assistant-Integration empfängt Wake-on-LAN-Magic-Packets über UDP und löst bei passender Ziel-MAC das Ereignis `wol_packet_received` aus.
 
-Kein Zusatzdienst, kein Polling: ein asynchroner UDP-Listener, vollständige Magic-Packet-Prüfung (6 × `0xFF` + 16 × MAC-Adresse) und ein HA-Ereignis pro Packet.
+Im hier beschriebenen Aufbau sendet der **Punktfunk-Client** das Magic Packet. Die Ziel-MAC im Paket gehört zur **Netzwerkkarte des aufzuweckenden PCs**. Home Assistant muss das Paket auf dem eingestellten UDP-Port empfangen können. WOL Listener prüft die Paketstruktur und die Ziel-MAC. JetKVM kann bei Bedarf als Aktor in einer separaten Automation dienen. Für den Empfang ist JetKVM nicht erforderlich.
 
-## Features
+In this setup the **Punktfunk client** sends the magic packet. Configure the **network adapter MAC of the PC to wake**. Home Assistant must receive the packet on the configured UDP port. WOL Listener checks its structure and target MAC. JetKVM is an optional actuator in a separate automation.
 
-- **UI-Konfiguration** (Config Flow): Ziel-MAC-Adresse, UDP-Port, Unterdrückungsdauer
-- **Konfigurierbarer Port** — Standard **9**, Alternative **7** (z. B. für Punktquellen wie JetKVM)
-- **Vollständige Prüfung** des binären Magic Packets statt naiver „enthält MAC“-Suche
-- **Wiederholungs-Unterdrückung**: standardmäßig 120 s pro MAC (Punktquellen senden z. B. alle 6 s bis ~90 s); `0` = jedes Packet feuern
-- **Sauberes Entladen**: Listener wird beim Entfernen der Integration geschlossen
-- **Ereignis** `wol_packet_received` mit `mac_address`, `port` und `source`
+## Installation (DE)
 
-## Installation
+WOL Listener ist eine benutzerdefinierte Integration für Home Assistant. Für eine reproduzierbare Installation die [GitHub-Releases](https://github.com/willtho89/ha-wol-listener/releases) öffnen und den Quellcode der gewünschten Version als ZIP herunterladen. Solange es kein Release gibt, ist der [geprüfte Quellstand für 0.1.0](https://github.com/willtho89/ha-wol-listener/archive/c0673308131c15446fa717e00c43660440a6c2d7.zip) fest referenziert.
 
-### Über HACS (empfohlen)
+1. ZIP entpacken und die Version in `custom_components/wol_listener/manifest.json` prüfen.
+2. Bestehenden Integrationsordner außerhalb von `custom_components` sichern. Nur den Ordner `wol_listener` aus `custom_components` nach `/config/custom_components/wol_listener` kopieren. Die Datei `manifest.json` muss direkt darin liegen.
+3. Home Assistant neu starten. Bei Erstinstallation unter Einstellungen → Geräte & Dienste → Integration hinzufügen → WOL Listener die Ziel-MAC, den UDP-Port und die Unterdrückungsdauer eintragen. Für Updates den bestehenden Eintrag beibehalten.
 
-1. HACS → ⋮ → *Custom repositories*
-2. URL `https://github.com/willtho89/ha-wol-listener`, Kategorie *Integration*
-3. *WOL Listener* installieren, Home Assistant neu starten
-4. Einstellungen → Geräte & Dienste → *Integration hinzufügen* → **WOL Listener**; MAC-Adresse, Port und Unterdrückung eintragen
+Optional nach Veröffentlichung über HACS → ⋮ → Benutzerdefinierte Repositories die URL `https://github.com/willtho89/ha-wol-listener` als **Integration** hinzufügen, WOL Listener herunterladen und Schritt 3 ausführen. Ohne Release verwendet HACS den Standardbranch. Nur eine Installationsmethode gleichzeitig verwenden.
 
-### Manuell
+## Installation (EN)
 
-Den Ordner `custom_components/wol_listener` in das `config`-Verzeichnis von Home Assistant kopieren und neu starten.
+Download the source ZIP for a specific [GitHub release](https://github.com/willtho89/ha-wol-listener/releases). Until a release exists, use the [pinned 0.1.0 source](https://github.com/willtho89/ha-wol-listener/archive/c0673308131c15446fa717e00c43660440a6c2d7.zip).
 
-## Ereignis in einer Automation nutzen
+1. Extract the archive and check the version in `custom_components/wol_listener/manifest.json`.
+2. Back up any existing installation outside `custom_components`. Copy only the `wol_listener` directory from `custom_components` to `/config/custom_components/wol_listener`. The manifest must be directly inside that directory.
+3. Restart Home Assistant. For a new installation, open Settings → Devices & services → Add integration → WOL Listener and configure the target MAC, UDP port and suppression interval. Keep the existing entry when upgrading.
 
-```yaml
-automation:
-  - alias: Rechencenter aufgewacht
-    trigger:
-      - platform: event
-        event_type: wol_packet_received
-        event_data:
-          mac_address: "aa:bb:cc:dd:ee:ff"
-    action:
-      - service: notify.persistent_notification
-        data:
-          message: >-
-            Magic Packet für {{ trigger.event.data.mac_address }}
-            von {{ trigger.event.data.source }} empfangen.
-```
+Once public, you can also open HACS → ⋮ → Custom repositories, add `https://github.com/willtho89/ha-wol-listener` as an **Integration**, download WOL Listener and follow step 3. Without a release HACS uses the default branch. Use only one installation method at a time.
 
-## Netzwerkgrenzen & Sicherheit
+## Empfang passiv prüfen / Verify reception
 
-- UDP-Broadcasts bleiben meist im Subnetz (VLAN-/Router-Grenzen beachten); der Listener bindet `0.0.0.0` auf dem konfigurierten Port.
-- **Wake-on-LAN ist unauthentifiziert**: jedes Magic Packet mit passender MAC wird akzeptiert. Das ist für passive Auslöser üblich, aber kein Sicherheitsmerkmal.
-- Die Integration **sendet** keine Packets — sie empfangt nur.
+1. In Home Assistant unter Entwicklerwerkzeuge → Ereignisse auf `wol_packet_received` lauschen.
+2. Beim nächsten regulären Aufweckversuch über Punktfunk prüfen, ob das Ereignis erscheint. Dazu ist keine zusätzliche Automation nötig.
+3. `mac_address` bezeichnet die Ziel-MAC im Paket, `port` den lokalen UDP-Port und `source` die Absenderadresse samt Quellport. Beim Teilen eines Protokolls diese Daten unkenntlich machen.
 
-## Passive Prüfung (Beispiel)
+In Home Assistant, open Developer Tools → Events and listen for `wol_packet_received` during the next normal wake request from Punktfunk. No automation is needed. The event reports the target MAC, local UDP port and sender address. Redact these values before sharing logs.
 
-Zum Testen ein Magic Packet von einem anderen Gerät schicken. Am einfachsten mit `wakeonlan`:
+## Netzwerk und Sicherheit
+
+- Den UDP-Port passend zum Sender wählen. Standard ist 9. Broadcasts passieren Subnetzgrenzen in der Regel nicht.
+- WOL Listener prüft auf sechs Bytes mit dem Wert `0xFF` und 16 Wiederholungen der Ziel-MAC. Weitere Treffer für dieselbe MAC werden standardmäßig 120 Sekunden unterdrückt. Bei 0 Sekunden wird jeder Treffer gemeldet.
+- Wake-on-LAN authentifiziert den Absender nicht. Ein Empfangsereignis belegt weder die Identität des Senders noch den Betriebszustand des PCs. Die Integration selbst sendet keine Magic Packets.
+
+## Tests und CI
+
+Die Tests laden die Parser- und Unterdrückungsfunktionen direkt aus `parser.py`. Sie benötigen keine Home-Assistant-Installation. Die CI führt sie mit Python 3.11 und 3.12 aus.
 
 ```bash
-wakeonlan -p 7 aa:bb:cc:dd:ee:ff
-```
-
-Oder mit Python (nur Standardbibliothek), drei Packets im Sekundentakt:
-
-```python
-import socket, time
-
-mac = bytes.fromhex("aabbccddeeff")
-dgram = b"\xff" * 6 + mac * 16
-sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
-for _ in range(3):
-    sock.sendto(dgram, ("192.168.1.50", 7))  # Ziel-IP des HA-Hosts
-    time.sleep(1)
-```
-
-Danach in HA: *EntwicklerTools → Ereignisse → `wol_packet_received`* beobachten.
-
-## JetKVM: separates Beispiel (Platzhalter)
-
-Der JetKVM sendet beim Ausschalten/Standby periodisch Magic Packets (alle ~6 s bis ~90 s). Damit der Automation-Trigger nicht pro Packet feuert, sind 120 s Unterdrückung sinnvoll — der Standard.
-
-```yaml
-automation:
-  - alias: JetKVM — PC wirklich aus (nur wenn PC online und ATX-Netzteiler stabil aus)
-    trigger:
-      - platform: event
-        event_type: wol_packet_received
-        event_data:
-          mac_address: "JETKVM-MAC-EINSETZEN"
-    condition:
-      - condition: state
-        entity_id: sensor.pc_stromverbrauch   # Platzhalter
-        state: "<wert>"
-    action:
-      - service: script.pc_abschalten          # Platzhalter
-```
-
-> Hinweis: Ob der JetKVM zuverlässig online ist und der ATX-Netzteiler stabil „aus“ meldet, ist geräteabhängig — vorab mit dem Ereignis-Log prüfen (*EntwicklerTools → Events → wol_packet_received*).
-
-## Tests & CI
-
-```bash
+python -m pip install pytest
 python -m pytest tests -v
 ```
-
-Die reinen Helfer (`parser.py`: Magic-Packet-Prüfung, Unterdrückung) sind ohne Home-Assistant-Abhängigkeiten getestet; die GitHub-Action `.github/workflows/ci.yml` fährt sie auf Python 3.11 und 3.12.

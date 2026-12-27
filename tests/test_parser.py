@@ -1,16 +1,19 @@
 """Tests für die reinen Parser- und Unterdrückungs-Helfer."""
 from __future__ import annotations
 
-import pathlib
-import sys
+import importlib.util
+from pathlib import Path
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "custom_components"))
+# Load the pure helper without running the Home Assistant integration's __init__.
+_PATH = Path(__file__).resolve().parents[1] / "custom_components" / "wol_listener" / "parser.py"
+_SPEC = importlib.util.spec_from_file_location("wol_listener_parser", _PATH)
+assert _SPEC is not None and _SPEC.loader is not None
+_parser = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_parser)
 
-from wol_listener.parser import (  # noqa: E402
-    Suppressor,
-    contains_target,
-    mac_bytes,
-)
+Suppressor = _parser.Suppressor
+contains_target = _parser.contains_target
+mac_bytes = _parser.mac_bytes
 
 MAC = "aa:bb:cc:dd:ee:ff"
 TARGET = mac_bytes(MAC)
