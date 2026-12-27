@@ -13,18 +13,25 @@ Kein Zusatzdienst, kein Polling: ein asynchroner UDP-Listener, vollständige Mag
 - **Sauberes Entladen**: Listener wird beim Entfernen der Integration geschlossen
 - **Ereignis** `wol_packet_received` mit `mac_address`, `port` und `source`
 
-## Installation
+## Installation (DE)
 
-### Über HACS (empfohlen)
+WOL Listener ist eine benutzerdefinierte Integration für Home Assistant. Für eine reproduzierbare Installation die [GitHub-Releases](https://github.com/willtho89/ha-wol-listener/releases) öffnen und den Quellcode der gewünschten Version als ZIP herunterladen. Solange es kein Release gibt, ist der [geprüfte Quellstand für 0.1.0](https://github.com/willtho89/ha-wol-listener/archive/c0673308131c15446fa717e00c43660440a6c2d7.zip) fest referenziert.
 
-1. HACS → ⋮ → *Custom repositories*
-2. URL `https://github.com/willtho89/ha-wol-listener`, Kategorie *Integration*
-3. *WOL Listener* installieren, Home Assistant neu starten
-4. Einstellungen → Geräte & Dienste → *Integration hinzufügen* → **WOL Listener**; MAC-Adresse, Port und Unterdrückung eintragen
+1. ZIP entpacken und die Version in `custom_components/wol_listener/manifest.json` prüfen.
+2. Bestehenden Integrationsordner außerhalb von `custom_components` sichern. Nur den Ordner `wol_listener` aus `custom_components` nach `/config/custom_components/wol_listener` kopieren. Die Datei `manifest.json` muss direkt darin liegen.
+3. Home Assistant neu starten. Bei Erstinstallation unter Einstellungen → Geräte & Dienste → Integration hinzufügen → WOL Listener die Ziel-MAC, den UDP-Port und die Unterdrückungsdauer eintragen. Für Updates den bestehenden Eintrag beibehalten.
 
-### Manuell
+Optional nach Veröffentlichung über HACS → ⋮ → Benutzerdefinierte Repositories die URL `https://github.com/willtho89/ha-wol-listener` als **Integration** hinzufügen, WOL Listener herunterladen und Schritt 3 ausführen. Ohne Release verwendet HACS den Standardbranch. Nur eine Installationsmethode gleichzeitig verwenden.
 
-Den Ordner `custom_components/wol_listener` in das `config`-Verzeichnis von Home Assistant kopieren und neu starten.
+## Installation (EN)
+
+Download the source ZIP for a specific [GitHub release](https://github.com/willtho89/ha-wol-listener/releases). Until a release exists, use the [pinned 0.1.0 source](https://github.com/willtho89/ha-wol-listener/archive/c0673308131c15446fa717e00c43660440a6c2d7.zip).
+
+1. Extract the archive and check the version in `custom_components/wol_listener/manifest.json`.
+2. Back up any existing installation outside `custom_components`. Copy only the `wol_listener` directory from `custom_components` to `/config/custom_components/wol_listener`. The manifest must be directly inside that directory.
+3. Restart Home Assistant. For a new installation, open Settings → Devices & services → Add integration → WOL Listener and configure the target MAC, UDP port and suppression interval. Keep the existing entry when upgrading.
+
+Once public, you can also open HACS → ⋮ → Custom repositories, add `https://github.com/willtho89/ha-wol-listener` as an **Integration**, download WOL Listener and follow step 3. Without a release HACS uses the default branch. Use only one installation method at a time.
 
 ## Ereignis in einer Automation nutzen
 
@@ -68,7 +75,7 @@ dgram = b"\xff" * 6 + mac * 16
 sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
 for _ in range(3):
-    sock.sendto(dgram, ("192.168.1.50", 7))  # Ziel-IP des HA-Hosts
+    sock.sendto(dgram, ("192.0.2.10", 7))  # Dokumentationsadresse durch die Ziel-IP des HA-Hosts ersetzen
     time.sleep(1)
 ```
 
@@ -80,7 +87,7 @@ Der JetKVM sendet beim Ausschalten/Standby periodisch Magic Packets (alle ~6 s b
 
 ```yaml
 automation:
-  - alias: JetKVM — PC wirklich aus (nur wenn PC online und ATX-Netzteiler stabil aus)
+  - alias: JetKVM — Beispiel mit Zustandsprüfung
     trigger:
       - platform: event
         event_type: wol_packet_received
@@ -88,10 +95,10 @@ automation:
           mac_address: "JETKVM-MAC-EINSETZEN"
     condition:
       - condition: state
-        entity_id: sensor.pc_stromverbrauch   # Platzhalter
+        entity_id: sensor.example_power_state  # Platzhalter
         state: "<wert>"
     action:
-      - service: script.pc_abschalten          # Platzhalter
+      - service: script.example_action          # Platzhalter
 ```
 
 > Hinweis: Ob der JetKVM zuverlässig online ist und der ATX-Netzteiler stabil „aus“ meldet, ist geräteabhängig — vorab mit dem Ereignis-Log prüfen (*EntwicklerTools → Events → wol_packet_received*).
