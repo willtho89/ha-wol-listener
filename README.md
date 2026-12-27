@@ -97,3 +97,10 @@ python scripts/package.py
 For parser tests alone, install pytest and run `python -m pytest tests/test_parser.py`.
 The full suite also exercises configuration and loopback UDP. CI checks Python
 3.11, 3.12 and 3.14, runs Hassfest and stages a preview ZIP with a SHA-256 checksum.
+
+### CI warnings
+
+Warnings raised by WOL Listener and its tests fail the suite. On Home Assistant
+2026.12.3, CI also treats dependency warnings as errors. The 2024 compatibility
+jobs retain upstream deprecation warnings from Home Assistant's HTTP application
+and the ACME client stack. Keep these visible when reviewing successful runs.

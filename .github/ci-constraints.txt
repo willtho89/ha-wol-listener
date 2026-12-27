@@ -1,0 +1,2 @@
+# The HA 2024 test environments resolve to this version after extensive backtracking.
+bluetooth-data-tools==1.28.4 ; python_version in "3.11, 3.12"
